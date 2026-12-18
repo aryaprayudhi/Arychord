@@ -99,11 +99,9 @@ private val QUICK = listOf(
 )
 private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f)
 
-private fun rateFor(s: Float) = when (s) {
-    0.5f -> PlayerConstants.PlaybackRate.RATE_0_5
-    0.75f -> PlayerConstants.PlaybackRate.RATE_0_75
-    1.25f -> PlayerConstants.PlaybackRate.RATE_1_25
-    1.5f -> PlayerConstants.PlaybackRate.RATE_1_5
+private fun rateFor(s: Float) = when {
+    s <= 0.5f -> PlayerConstants.PlaybackRate.RATE_0_5
+    s >= 1.5f -> PlayerConstants.PlaybackRate.RATE_1_5
     else -> PlayerConstants.PlaybackRate.RATE_1
 }
 
@@ -365,7 +363,7 @@ private fun LyricsArea(
                             FilterChip(
                                 selected = e == activeEvent,
                                 onClick = { onSeekAudio(e.t) },
-                                label = { Text("${fmt(e.t)}  ${Chords.transpose(e.name, vm.transpose)}") }
+                                label = { Text("${fmt(e.t)}${Chords.transpose(e.name, vm.transpose)}") }
                             )
                         }
                     }
@@ -557,74 +555,3 @@ private fun ChordEditorDialog(
                         singleLine = true,
                         label = { Text("Chord lain, mis. F#m7") }
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = { vm.addChordHere(custom); custom = "" }, enabled = custom.isNotBlank()) { Text("Tambah") }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.Center) {
-                    Text("Geser semua chord:", Modifier.padding(top = 12.dp))
-                    TxtBtn("−0.1s") { vm.shiftChords(-0.1f) }
-                    TxtBtn("+0.1s") { vm.shiftChords(0.1f) }
-                    TxtBtn("Hapus semua") { vm.clearEvents() }
-                }
-
-                HorizontalDivider()
-                if (vm.events.isEmpty()) {
-                    Text("Belum ada chord.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    vm.events.forEach { e ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable { onSeek(e.t) },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(fmt(e.t), Modifier.width(64.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(Chords.transpose(e.name, vm.transpose), Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                            IconButton(onClick = { vm.removeEvent(e) }, modifier = Modifier.size(36.dp)) {
-                                Icon(Icons.Filled.Delete, "Hapus")
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    )
-}
-
-@Composable
-private fun LyricsSearchDialog(vm: PlayerViewModel, onDismiss: () -> Unit) {
-    var q by remember { mutableStateOf(Net.cleanTitle(vm.song?.title.orEmpty())) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Tutup") } },
-        title = { Text("Cari lirik (LRCLIB)") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(q, { q = it }, Modifier.weight(1f), singleLine = true)
-                    IconButton(onClick = { vm.findLyrics(q, autoApply = false) }) { Icon(Icons.Filled.Search, "Cari") }
-                }
-                if (vm.searchingLyrics) LinearProgressIndicator(Modifier.fillMaxWidth())
-                Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
-                    if (vm.lyricResults.isEmpty() && !vm.searchingLyrics) {
-                        Text("Tekan ikon cari. Pilih hasil yang bertanda ✓ timestamp agar lirik berjalan otomatis.",
-                            style = MaterialTheme.typography.bodySmall)
-                    }
-                    vm.lyricResults.take(30).forEach { r ->
-                        Column(
-                            Modifier.fillMaxWidth()
-                                .clickable { vm.applyLyrics(r); onDismiss() }
-                                .padding(vertical = 8.dp)
-                        ) {
-                            Text("${r.artist} – ${r.title}", fontWeight = FontWeight.Bold)
-                            Text(
-                                (if (r.synced.isNotBlank()) "Bertimestamp ✓" else "Tanpa timestamp") +
-                                    " • " + fmt(r.duration.toFloat()),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    )
-}
